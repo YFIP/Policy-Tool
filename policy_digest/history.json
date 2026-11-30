@@ -1,6 +1,54 @@
 {
  "weeks": [
   {
+   "start": "2026-11-23",
+   "end": "2026-11-30",
+   "items": [
+    {
+     "title": "Encadrement du niveau des loyers : le dispositif est prolongé pour 2 ans",
+     "link": "https://www.service-public.gouv.fr/particuliers/actualites/A19157?xtor=RSS-111",
+     "date": "2026-11-29",
+     "summary": "La « loi pour retrouver la confiance et l’équilibre dans les rapports locatifs » du 21 novembre 2026 devait pérenniser le dispositif d’encadrement du niveau des loyers. Finalement, elle prolonge de 2 ans l’expérimentation et introduit quelques changements. Service Public fait le point.",
+     "source": "Service-Public – Particuliers",
+     "topics": [
+      "Logement"
+     ]
+    },
+    {
+     "title": "Vous pouvez désormais utiliser l’application carte Vitale pour vous identifier sur FranceConnect",
+     "link": "https://www.service-public.gouv.fr/particuliers/actualites/A19161?xtor=RSS-111",
+     "date": "2026-11-29",
+     "summary": "Impôts, Assurance maladie, France Identité... Pour chacun de ces services, vous avez des identifiants personnels. Lors d’une démarche en ligne, le dispositif FranceConnect vous permet d’utiliser un compte et un mot de passe que vous avez déjà pour certains sites administratifs. Depuis le 23…",
+     "source": "Service-Public – Particuliers",
+     "topics": [
+      "Santé et Assurance maladie",
+      "Impôts"
+     ]
+    },
+    {
+     "title": "Créer son entreprise : quelles aides et indemnisations pour sécuriser le projet ?",
+     "link": "https://entreprendre.service-public.gouv.fr/actualites/A19165?xtor=RSS-111",
+     "date": "2026-11-29",
+     "summary": "À l’occasion de la semaine de la création et reprise d’entreprise, France Travail fait le point sur les allocations et dispositifs d’accompagnement qui permettent de sécuriser un projet de création d’entreprise.",
+     "source": "Service-Public – Particuliers",
+     "topics": [
+      "Travail et entreprise"
+     ]
+    },
+    {
+     "title": "Quelle revalorisation pour le Smic à compter du 1er décembre ?",
+     "link": "https://www.service-public.gouv.fr/particuliers/actualites/A17008?xtor=RSS-112",
+     "date": "2026-11-25",
+     "summary": "Le 9 novembre dernier, le Premier ministre a annoncé une augmentation du Smic (salaire minimum interprofessionnel de croissance). Le 1 er décembre, soit un mois avant sa revalorisation annuelle automatique, le Smic augmentera donc de 1,6 %. Quels sont les nouveaux montants ? Quels sont les critères…",
+     "source": "Service-Public – Professionnels",
+     "topics": [
+      "Travail et entreprise"
+     ]
+    }
+   ],
+   "problems": []
+  },
+  {
    "start": "2026-11-21",
    "end": "2026-11-28",
    "items": [
