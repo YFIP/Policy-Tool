@@ -1,6 +1,76 @@
 {
  "weeks": [
   {
+   "start": "2026-11-30",
+   "end": "2026-12-07",
+   "items": [
+    {
+     "title": "Bénéficiaires du RSA : les règles concernant l’inscription à France Travail évoluent",
+     "link": "https://www.service-public.gouv.fr/particuliers/actualites/A19176?xtor=RSS-111",
+     "date": "2026-12-06",
+     "summary": "Les personnes qui perçoivent le revenu de solidarité active sont obligatoirement inscrites à France Travail. Les règles concernant cette inscription ont récemment été modifiées. Service Public vous présente la nouvelle réglementation.",
+     "source": "Service-Public – Particuliers",
+     "topics": [
+      "Travail et entreprise"
+     ]
+    },
+    {
+     "title": "Les virements bancaires seront-ils momentanément bloqués autour de Noël et du Nouvel An ?",
+     "link": "https://www.service-public.gouv.fr/particuliers/actualites/A18700?xtor=RSS-111",
+     "date": "2026-12-03",
+     "summary": "Les virements interbancaires classiques (lorsque la personne qui effectue le virement et celle qui le reçoit n’ont pas leur compte dans la même banque) ne seront pas exécutés pendant plusieurs jours à l’occasion des fêtes de fin d’année. Service Public vous explique.",
+     "source": "Service-Public – Particuliers",
+     "topics": [
+      "Famille et vie quotidienne"
+     ]
+    },
+    {
+     "title": "Autisme : un livret pour accompagner les professionnels et les proches-aidants",
+     "link": "https://www.service-public.gouv.fr/particuliers/actualites/A19162?xtor=RSS-111",
+     "date": "2026-12-03",
+     "summary": "Vous vivez auprès d’une personne autiste, ou bien vous êtes un professionnel de santé travaillant dans une structure accueillant des personnes autistes ? Un livret de préconisations face aux situations complexes vient de paraître. Il vise à améliorer la qualité des accompagnements, prévenir les…",
+     "source": "Service-Public – Particuliers",
+     "topics": [
+      "Santé et Assurance maladie"
+     ]
+    },
+    {
+     "title": "Augmentation du Smic : quel impact pour les entreprises ?",
+     "link": "https://entreprendre.service-public.gouv.fr/actualites/A19175?xtor=RSS-111",
+     "date": "2026-12-03",
+     "summary": "Le 1 er décembre dernier, soit un mois avant sa revalorisation annuelle automatique, le Smic a augmenté de 1,6 € . Quels sont les impacts de cette augmentation pour les entreprises ? Service Public fait le point.",
+     "source": "Service-Public – Particuliers",
+     "topics": [
+      "Travail et entreprise"
+     ]
+    },
+    {
+     "title": "Sécurité sociale : quel sera le plafond annuel en 2027 ?",
+     "link": "https://www.service-public.gouv.fr/particuliers/actualites/A15386?xtor=RSS-111",
+     "date": "2026-12-01",
+     "summary": "Le plafond annuel de la Sécurité sociale (PASS) sert de base pour calculer le montant maximal des indemnités journalières pour maladie, accident du travail ou maternité, les pensions d'invalidité, les retraites, etc. Il est réévalué chaque année au 1 er janvier. L’arrêté qui fixe le niveau du…",
+     "source": "Service-Public – Particuliers",
+     "topics": [
+      "Santé et Assurance maladie",
+      "Travail et entreprise"
+     ]
+    },
+    {
+     "title": "Créer son entreprise : quelles aides et indemnisations pour sécuriser le projet ?",
+     "link": "https://entreprendre.service-public.gouv.fr/actualites/A19165?xtor=RSS-112",
+     "date": "2026-11-29",
+     "summary": "À l’occasion de la semaine de la création et reprise d’entreprise, France Travail fait le point sur les allocations et dispositifs d’accompagnement qui permettent de sécuriser un projet de création d’entreprise.",
+     "source": "Service-Public – Professionnels",
+     "topics": [
+      "Travail et entreprise"
+     ]
+    }
+   ],
+   "problems": [
+    "Légifrance – Journal officiel (API Légifrance : erreur HTTP 429)"
+   ]
+  },
+  {
    "start": "2026-11-23",
    "end": "2026-11-30",
    "items": [
