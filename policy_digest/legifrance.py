@@ -16,6 +16,7 @@ so small changes in the API's JSON layout don't break the weekly run.
 import datetime as dt
 import os
 import re
+import time
 import unicodedata
 
 import requests
@@ -29,6 +30,13 @@ ENDPOINTS = {
                 "https://sandbox-api.piste.gouv.fr/dila/legifrance/lf-engine-app"),
 }
 TIMEOUT = 40
+# Rate limiting (added 2026-12-10). The PISTE API answers HTTP 429 "too many
+# requests" when called too fast or too often. We now space calls out, retry
+# a 429 / 5xx a few times with growing waits (honouring Retry-After), and cap
+# how many full texts are opened just to check their notice.
+MIN_INTERVAL = 0.6          # seconds between two API calls (~1.6 calls/second max)
+MAX_RETRIES = 5             # per call, for 429 and 5xx
+MAX_NOTICE_CHECKS = 40      # full texts opened only to read their notice, per run
 PAGE_SIZE = 100
 MAX_PAGES = 10
 
@@ -144,10 +152,39 @@ class LegifranceClient:
         self.client_id, self.client_secret = client_id, client_secret
         self.session = requests.Session()
         self._token = None
+        self._last_call = 0.0
+        self.calls = 0
+        self.retries = 0
+
+    def _wait_turn(self):
+        gap = time.monotonic() - self._last_call
+        if gap < MIN_INTERVAL:
+            time.sleep(MIN_INTERVAL - gap)
+        self._last_call = time.monotonic()
+
+    def _send(self, url, **kwargs):
+        """POST with spacing between calls and retries on 429 / 5xx."""
+        for attempt in range(MAX_RETRIES + 1):
+            self._wait_turn()
+            r = self.session.post(url, timeout=TIMEOUT, **kwargs)
+            self.calls += 1
+            if r.status_code != 429 and r.status_code < 500:
+                return r
+            if attempt == MAX_RETRIES:
+                return r
+            try:
+                wait = float(r.headers.get("Retry-After", ""))
+            except ValueError:
+                wait = 5 * (2 ** attempt)          # 5, 10, 20, 40, 80 s
+            wait = min(max(wait, 2), 120)
+            self.retries += 1
+            print(f"   [legifrance] HTTP {r.status_code}, waiting {wait:.0f}s before retrying ({attempt + 1}/{MAX_RETRIES})")
+            time.sleep(wait)
+        return r
 
     def token(self):
         if not self._token:
-            r = self.session.post(self.token_url, timeout=TIMEOUT, data={
+            r = self._send(self.token_url, data={
                 "grant_type": "client_credentials", "client_id": self.client_id,
                 "client_secret": self.client_secret, "scope": "openid"})
             r.raise_for_status()
@@ -155,8 +192,12 @@ class LegifranceClient:
         return self._token
 
     def post(self, path, body):
-        r = self.session.post(self.api + path, json=body, timeout=TIMEOUT, headers={
+        r = self._send(self.api + path, json=body, headers={
             "Authorization": f"Bearer {self.token()}", "Accept": "application/json"})
+        if r.status_code == 401 and self._token:      # expired token: get a new one once
+            self._token = None
+            r = self._send(self.api + path, json=body, headers={
+                "Authorization": f"Bearer {self.token()}", "Accept": "application/json"})
         r.raise_for_status()
         return r.json()
 
@@ -233,6 +274,7 @@ def read_legifrance(source, since, match_topics, keywords, norm):
     max_summaries = int(source.get("max_summaries", 25))
     use_ai = summarize.available()
     cache = {}
+    notice_checks = 0
 
     def full_text(tid):
         if tid not in cache:
@@ -263,7 +305,8 @@ def read_legifrance(source, since, match_topics, keywords, norm):
             match_text = re.sub(re.escape(p), " ", norm(match_text))
         if area_kw:
             topics = match_topics(match_text, area_kw)
-            if not topics and nature_key in check_text_natures:
+            if not topics and nature_key in check_text_natures and notice_checks < MAX_NOTICE_CHECKS:
+                notice_checks += 1
                 # Title too vague? Check the official notice (objet, publics concernés).
                 notice, _ = full_text(t["id"])
                 topics = match_topics(notice, area_kw)
@@ -314,6 +357,7 @@ def read_legifrance(source, since, match_topics, keywords, norm):
     rank = {"LOI": 0, "ORDONNANCE": 1, "DECRET": 2, "ARRETE": 3}
     items.sort(key=lambda i: (rank.get(i["nature"], 9), -(int((i["date"] or "0").replace("-", "")))))
     used = (f"API Légifrance ({env}, {method}, {len(texts)} textes lus, "
-            f"{len(candidates)} dans les domaines suivis, {len(dropped)} écartés par le résumé"
+            f"{len(candidates)} dans les domaines suivis, {len(dropped)} écartés par le résumé, "
+            f"{client.calls} appels API, {client.retries} nouvelles tentatives"
             f"{'' if use_ai else ', résumés IA désactivés: ANTHROPIC_API_KEY absent'})")
     return items, used, None
