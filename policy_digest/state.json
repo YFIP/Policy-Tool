@@ -1,6 +1,8 @@
 {
  "initialised": [],
  "seen": {
+  "https://entreprendre.service-public.gouv.fr/actualites/A17879?xtor=RSS-111": "2026-12-15",
+  "https://entreprendre.service-public.gouv.fr/actualites/A18665?xtor=RSS-112": "2026-12-15",
   "https://entreprendre.service-public.gouv.fr/actualites/A19130?xtor=RSS-111": "2026-11-10",
   "https://entreprendre.service-public.gouv.fr/actualites/A19130?xtor=RSS-112": "2026-11-10",
   "https://entreprendre.service-public.gouv.fr/actualites/A19137?xtor=RSS-111": "2026-11-19",
@@ -34,6 +36,8 @@
   "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055143987": "2026-11-28",
   "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055150180": "2026-11-28",
   "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055159295": "2026-11-28",
+  "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055222197": "2026-12-15",
+  "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055253264": "2026-12-15",
   "https://www.service-public.gouv.fr/particuliers/actualites/A14502?xtor=RSS-111": "2026-11-28",
   "https://www.service-public.gouv.fr/particuliers/actualites/A15281?xtor=RSS-111": "2026-11-16",
   "https://www.service-public.gouv.fr/particuliers/actualites/A15386?xtor=RSS-111": "2026-12-07",
@@ -43,6 +47,7 @@
   "https://www.service-public.gouv.fr/particuliers/actualites/A17697?xtor=RSS-111": "2026-11-16",
   "https://www.service-public.gouv.fr/particuliers/actualites/A17881?xtor=RSS-111": "2026-11-28",
   "https://www.service-public.gouv.fr/particuliers/actualites/A17882?xtor=RSS-111": "2026-11-25",
+  "https://www.service-public.gouv.fr/particuliers/actualites/A18602?xtor=RSS-111": "2026-12-15",
   "https://www.service-public.gouv.fr/particuliers/actualites/A18700?xtor=RSS-111": "2026-12-07",
   "https://www.service-public.gouv.fr/particuliers/actualites/A18914?xtor=RSS-111": "2026-11-10",
   "https://www.service-public.gouv.fr/particuliers/actualites/A18926?xtor=RSS-111": "2026-11-16",
