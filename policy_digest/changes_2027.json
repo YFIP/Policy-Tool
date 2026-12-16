@@ -1,4 +1,25 @@
 {
- "items": [],
+ "items": [
+  {
+   "title": "Ce qui change en janvier 2027",
+   "link": "https://www.service-public.gouv.fr/particuliers/actualites/A18706?xtor=RSS-111",
+   "date": "2026-12-15",
+   "summary": "Finances, logement, transports, prestations sociales, etc. Service Public fait le point sur les nouveautés qui interviennent au mois de janvier.",
+   "source": "Service-Public – Particuliers",
+   "topics": [
+    "Logement"
+   ]
+  },
+  {
+   "title": "Le thermostat devient obligatoire pour les nouvelles constructions à partir de 2027",
+   "link": "https://www.service-public.gouv.fr/particuliers/actualites/A18805?xtor=RSS-111",
+   "date": "2026-12-14",
+   "summary": "Un thermostat vous permet de fixer la température idéale de chaque pièce de votre habitation. Un décret paru en 2023 avait établi l’obligation d’installer ce type de dispositif sur les systèmes de chauffage de tous les logements à compter du 1 er janvier 2027. Finalement, seuls les bâtiments neufs…",
+   "source": "Service-Public – Particuliers",
+   "topics": [
+    "Logement"
+   ]
+  }
+ ],
  "runs": []
 }

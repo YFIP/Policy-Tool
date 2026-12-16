@@ -1,6 +1,66 @@
 {
  "weeks": [
   {
+   "start": "2026-12-09",
+   "end": "2026-12-16",
+   "items": [
+    {
+     "title": "Pensions alimentaires : la réglementation sur le remboursement des impayés évolue",
+     "link": "https://www.service-public.gouv.fr/particuliers/actualites/A19191?xtor=RSS-111",
+     "date": "2026-12-15",
+     "summary": "En cas de non-versement d’une pension alimentaire, une procédure de recouvrement des impayés peut être mise en place, notamment par un service géré par la Caf et la MSA. Un décret du 8 décembre 2026 a allongé la durée possible de remboursement des pensions alimentaires impayées, qui sont recouvrées…",
+     "source": "Service-Public – Particuliers",
+     "topics": [
+      "Santé et Assurance maladie",
+      "Famille et vie quotidienne"
+     ]
+    },
+    {
+     "title": "Ce qui change en janvier 2027",
+     "link": "https://www.service-public.gouv.fr/particuliers/actualites/A18706?xtor=RSS-111",
+     "date": "2026-12-15",
+     "summary": "Finances, logement, transports, prestations sociales, etc. Service Public fait le point sur les nouveautés qui interviennent au mois de janvier.",
+     "source": "Service-Public – Particuliers",
+     "topics": [
+      "Logement"
+     ]
+    },
+    {
+     "title": "Le thermostat devient obligatoire pour les nouvelles constructions à partir de 2027",
+     "link": "https://www.service-public.gouv.fr/particuliers/actualites/A18805?xtor=RSS-111",
+     "date": "2026-12-14",
+     "summary": "Un thermostat vous permet de fixer la température idéale de chaque pièce de votre habitation. Un décret paru en 2023 avait établi l’obligation d’installer ce type de dispositif sur les systèmes de chauffage de tous les logements à compter du 1 er janvier 2027. Finalement, seuls les bâtiments neufs…",
+     "source": "Service-Public – Particuliers",
+     "topics": [
+      "Logement"
+     ]
+    },
+    {
+     "title": "Les micro-entrepreneurs ne peuvent pas payer l’Urssaf par carte bancaire au-delà de 1 000 euros",
+     "link": "https://entreprendre.service-public.gouv.fr/actualites/A19190?xtor=RSS-111",
+     "date": "2026-12-14",
+     "summary": "Le règlement de cotisations sociales ou d’une dette par carte bancaire est limité aux montants inférieurs à 1 000 € .",
+     "source": "Service-Public – Particuliers",
+     "topics": [
+      "Travail et entreprise"
+     ]
+    },
+    {
+     "title": "Cadeaux d'entreprise : quelles sont les règles applicables ?",
+     "link": "https://entreprendre.service-public.gouv.fr/actualites/A17879?xtor=RSS-112",
+     "date": "2026-12-09",
+     "summary": "À l'approche des fêtes de Noël, Entreprendre Service Public vous rappelle les règles applicables aux cadeaux d'entreprise dont peuvent bénéficier les salariés.",
+     "source": "Service-Public – Professionnels",
+     "topics": [
+      "Travail et entreprise"
+     ]
+    }
+   ],
+   "problems": [
+    "Légifrance – Journal officiel (API Légifrance : erreur HTTP 429)"
+   ]
+  },
+  {
    "start": "2026-12-08",
    "end": "2026-12-15",
    "items": [
