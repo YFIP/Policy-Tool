@@ -9,7 +9,22 @@ on:
   schedule:
     # 06:23 UTC Monday = 07:23 Paris in winter, 08:23 in summer
     - cron: '23 6 * * 1'
-  workflow_dispatch: {} # "Run workflow" button in the Actions tab
+  # "Run workflow" button in the Actions tab, with options:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'weekly = normal update · catch-up = re-scan more days · 2027 = rebuild "what changes in 2027"'
+        type: choice
+        options: [weekly, catch-up, '2027']
+        default: weekly
+      days:
+        description: 'Days to read back (catch-up: e.g. 30 · 2027: default 120 · weekly: 8)'
+        required: false
+        default: ''
+      send_email:
+        description: 'Send the weekly email after this run (if email is set up)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -21,7 +36,7 @@ concurrency:
 jobs:
   update-page:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -38,16 +53,38 @@ jobs:
           LEGIFRANCE_CLIENT_SECRET: ${{ secrets.LEGIFRANCE_CLIENT_SECRET }}
           LEGIFRANCE_ENV: ${{ vars.LEGIFRANCE_ENV || 'production' }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: python policy_digest/collect.py
+          MODE: ${{ inputs.mode || 'weekly' }}
+          DAYS: ${{ inputs.days || '' }}
+        run: |
+          ARGS=""
+          if [ "$MODE" = "2027" ]; then ARGS="--mode 2027"; fi
+          if [ "$MODE" = "catch-up" ] && [ -z "$DAYS" ]; then DAYS=30; fi
+          if [ -n "$DAYS" ]; then ARGS="$ARGS --days $DAYS"; fi
+          echo "Running: collect.py $ARGS"
+          python policy_digest/collect.py $ARGS
 
       - name: Publish (commit the updated page)
         run: |
           git config user.name "YFIP veille bot"
           git config user.email "actions@users.noreply.github.com"
-          git add docs/index.html policy_digest/history.json policy_digest/state.json
+          git add docs/index.html docs/2027.html policy_digest/history.json policy_digest/state.json policy_digest/changes_2027.json
           if git diff --cached --quiet; then
             echo "Nothing changed."
           else
-            git commit -m "Veille: mise à jour du $(date -u +%Y-%m-%d)"
+            git commit -m "Veille: mise à jour du $(date -u +%Y-%m-%d) (${{ inputs.mode || 'weekly' }})"
             git push
           fi
+
+      # Weekly email: only on the Monday schedule, or a manual run with "send email" ticked.
+      # Does nothing until the SMTP_* and MAIL_TO secrets are set (see send_email.py).
+      - name: Email the team
+        if: github.event_name == 'schedule' || inputs.send_email
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          PAGE_URL: ${{ vars.PAGE_URL }}
+        run: python policy_digest/send_email.py

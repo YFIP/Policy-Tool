@@ -37,6 +37,26 @@ it affects YFIP. Texts with no practical effect are dropped. Without the key,
 the page shows the official notice instead. The page also lists exactly what
 is watched ("Ce que nous suivons sur Légifrance").
 
+## Running it now (no need to wait for Monday)
+*Actions > Veille juridique > Run workflow*, then choose a **mode**:
+- **weekly**: the normal update (last 8 days).
+- **catch-up**: re-scan more days (default 30, or type a number in *days*).
+  Use it after a failed week. Texts already on the page are not repeated.
+- **2027**: rebuild `docs/2027.html`, *"Ce qui change en 2027"*: every Journal
+  officiel text of the last 120 days (or *days*) mentioning 1 January 2027 /
+  "pour 2027", in our areas, with AI summaries. Weekly runs keep adding new
+  2027 texts to that page, including décrets published after 31 December.
+
+The page updates on Netlify a minute or two after the run finishes.
+
+## Weekly email (optional, off until set up)
+Add these repository secrets: `SMTP_HOST` (`smtp.zoho.eu`), `SMTP_PORT` (`465`),
+`SMTP_USER` (the sending mailbox), `SMTP_PASSWORD` (an **app-specific password**
+from Zoho Mail > Security, not the normal password) and `MAIL_TO`
+(comma-separated). Optionally a variable `PAGE_URL` with the Netlify address.
+The Monday run then emails the week's items; a manual run sends it only if
+*send_email* is ticked.
+
 ## Changing what it watches
 - **Topics/keywords:** edit `policy_digest/keywords.json`.
 - **Sources:** edit `policy_digest/sources.json` (for Légifrance: which natures

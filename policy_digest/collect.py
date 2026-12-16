@@ -10,7 +10,16 @@ and writes:
 
 Only public government news is read. No client data is involved.
 
-Usage: python collect.py
+Usage:
+  python collect.py                    weekly run (last 8 days)
+  python collect.py --days 30          catch-up: re-scan the last 30 days
+                                       (texts already reported are not repeated)
+  python collect.py --mode 2027        "what changes in 2027": Journal officiel
+                                       texts of the last 120 days (or --days N)
+                                       mentioning 2027, summarised on docs/2027.html
+
+Weekly runs also add any new 2027-related text to docs/2027.html, so that page
+keeps filling up on its own (e.g. décrets published after 31 December).
 """
 import argparse
 import datetime as dt
@@ -208,10 +217,69 @@ def read_page(source):
     return [], None, last_error
 
 
-from render import render_page
+from render import render_page, render_2027
 from legifrance import read_legifrance
 
 JO_TOPIC = "Nouveaux textes au Journal officiel"
+YEAR = "2027"
+YEAR_PHRASES = ["1er janvier 2027", "pour 2027", "année 2027"]
+DEFAULT_2027_DAYS = 120
+
+
+def mentions_year(item):
+    """True if a reported item is about changes in 2027 (title, summary or AI summary)."""
+    blob = item.get("title", "") + " " + item.get("summary", "")
+    det = item.get("details") or {}
+    for lang in ("fr", "en"):
+        d = det.get(lang) or {}
+        blob += " " + " ".join(str(v) for v in d.values())
+    return YEAR in blob
+
+
+def update_2027(path, page, items, now, note=None):
+    """Merge items into changes_2027.json and rebuild docs/2027.html."""
+    store = load_json(path, {"items": [], "runs": []})
+    known = {it["link"] for it in store["items"]}
+    added = [it for it in items if it.get("link") and it["link"] not in known]
+    store["items"] = added + store["items"]
+    if note:
+        store["runs"] = ([{"date": now.date().isoformat(), "note": note, "added": len(added)}] + store["runs"])[:20]
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(store, f, ensure_ascii=False, indent=1)
+    with open(page, "w", encoding="utf-8") as f:
+        f.write(render_2027(store, now))
+    return len(added)
+
+
+def run_2027(args, sources, keywords, now):
+    """Collect Journal officiel texts mentioning 2027 and rebuild the 2027 page."""
+    days = args.days or DEFAULT_2027_DAYS
+    since = now - dt.timedelta(days=days)
+    src = next(s for s in sources if s["type"] == "legifrance")
+    found, notes, problems = {}, [], []
+    for phrase in YEAR_PHRASES:
+        try:
+            items, used, error = read_legifrance(src, since, match_topics, keywords, norm, phrase=phrase)
+        except Exception as exc:
+            items, used, error = [], None, short_error("API Légifrance", exc)
+        if error == "SKIP":
+            print("– Légifrance skipped (LEGIFRANCE_CLIENT_ID / LEGIFRANCE_CLIENT_SECRET not set)")
+            return
+        if error:
+            problems.append(f'"{phrase}": {error}')
+            continue
+        notes.append(used)
+        for it in items:
+            it["topics"] = it.pop("matched_topics", []) or ["Autre"]
+            it.pop("nature", None)
+            it["source"] = src["name"]
+            found.setdefault(it["link"], it)
+    note = f"Recherche sur {days} jours : " + " | ".join(notes) + (f" | Problèmes : {problems}" if problems else "")
+    n = update_2027(args.changes, args.page_2027, list(found.values()), now, note)
+    print(note)
+    print(f"\n2027 page: {len(found)} relevant text(s) found, {n} new.")
+    if problems and not found:
+        sys.exit(1)
 
 
 def main():
@@ -221,12 +289,21 @@ def main():
     ap.add_argument("--keywords", default=os.path.join(HERE, "keywords.json"))
     ap.add_argument("--history", default=os.path.join(HERE, "history.json"))
     ap.add_argument("--page", default=os.path.join(HERE, "..", "docs", "index.html"))
+    ap.add_argument("--page-2027", default=os.path.join(HERE, "..", "docs", "2027.html"))
+    ap.add_argument("--changes", default=os.path.join(HERE, "changes_2027.json"))
+    ap.add_argument("--mode", choices=["weekly", "2027"], default="weekly")
+    ap.add_argument("--days", type=int, default=0,
+                    help="how many days back to read (weekly default 8, 2027 default 120)")
     args = ap.parse_args()
 
     now = dt.datetime.now(dt.timezone.utc)
-    since = now - dt.timedelta(days=LOOKBACK_DAYS)
     sources = load_json(args.sources, {})["sources"]
     keywords = load_json(args.keywords, {})
+    if args.mode == "2027":
+        return run_2027(args, sources, keywords, now)
+
+    days = args.days or LOOKBACK_DAYS
+    since = now - dt.timedelta(days=days)
     state = load_json(args.state, {"seen": {}, "initialised": []})
 
     all_items, problems, report = [], [], []
@@ -290,7 +367,7 @@ def main():
 
     history = load_json(args.history, {"weeks": []})
     week = {
-        "start": (now - dt.timedelta(days=7)).date().isoformat(),
+        "start": (now - dt.timedelta(days=max(7, days - 1))).date().isoformat(),
         "end": now.date().isoformat(),
         "items": all_items,
         "problems": problems,
@@ -299,6 +376,8 @@ def main():
     same_day = next((w for w in history["weeks"] if w["end"] == week["end"]), None)
     if same_day:
         week["items"] = same_day["items"] + all_items
+        week["start"] = min(week["start"], same_day["start"])
+        week["problems"] = problems or same_day.get("problems", [])
     history["weeks"] = [week] + [w for w in history["weeks"] if w["end"] != week["end"]]
     history["weeks"] = history["weeks"][:12]
 
@@ -309,6 +388,12 @@ def main():
         json.dump(history, f, ensure_ascii=False, indent=1)
     with open(args.state, "w", encoding="utf-8") as f:
         json.dump(state, f, ensure_ascii=False, indent=1, sort_keys=True)
+
+    # Anything new about 2027 also goes on the 2027 page.
+    year_items = [it for it in all_items if mentions_year(it)]
+    if year_items or not os.path.exists(args.page_2027):
+        n = update_2027(args.changes, args.page_2027, year_items, now)
+        report.append(f"→ 2027 page: {n} new item(s)")
 
     print("\n".join(report))
     print(f"\nTotal: {len(all_items)} new item(s) added to the page; {len(problems)} source problem(s).")

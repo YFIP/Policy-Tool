@@ -45,7 +45,11 @@
           "cartes de sejour",
           "cartes de resident",
           "visas",
-          "droit au sejour"
+          "droit au sejour",
+          "loi relative a l'immigration",
+          "integration republicaine",
+          "examen civique",
+          "carte de sejour pluriannuelle"
         ],
         "Ressortissants étrangers": [
           "ressortissant",
@@ -81,7 +85,16 @@
           "cotisations sociales",
           "affiliation",
           "complementaire sante",
-          "indemnites journalieres"
+          "indemnites journalieres",
+          "cotisation subsidiaire maladie",
+          "cotisation subsidiaire",
+          "protection universelle",
+          "urssaf",
+          "csg",
+          "plafond de la securite sociale",
+          "financement de la securite sociale",
+          "ayants droit",
+          "residence stable et reguliere"
         ]
       },
       "natures_always": [

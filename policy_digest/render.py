@@ -203,6 +203,7 @@ h3{{font-size:15px;margin:18px 0 8px;color:var(--accent)}}
 .also{{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin-top:6px}}
 .also h2{{font-size:15px;margin:0 0 4px;color:var(--accent)}} .also p{{margin:0 0 6px;font-size:13px;color:var(--quiet)}}
 .also ul{{margin:0;padding-left:18px}} .also a{{color:var(--accent)}}
+.y27{{margin:0 0 14px}} .y27 a{{display:inline-block;background:#fff;border:1px solid var(--accent);color:var(--accent);border-radius:8px;padding:8px 14px;font-weight:600;text-decoration:none}}
 footer{{max-width:860px;margin:auto;padding:0 20px 30px;color:var(--quiet);font-size:12px}}
 </style></head><body>
 <header><div class="wrap top"><div>
@@ -212,6 +213,7 @@ footer{{max-width:860px;margin:auto;padding:0 20px 30px;color:var(--quiet);font-
 </div></header>
 <main>
 <p class="note"><span lang="en">News titles are shown in the original French. Journal officiel summaries are available in English.</span></p>
+<p class="y27"><a href="2027.html">{bi("→ Ce qui change en 2027 : tous les textes suivis", "→ What changes in 2027: all tracked texts")}</a></p>
 <div class="chips">{chips}</div>{blocks}{watch_block(watch)}{also}</main>
 <footer>{bi("Sources suivies automatiquement : Service-Public.gouv.fr et le Journal officiel (API Légifrance). Chaque titre renvoie à la source officielle, qui seule fait foi. Généré automatiquement ; vérifiez toujours la source avant de conseiller un client.",
             "Sources followed automatically: Service-Public.gouv.fr and the Journal officiel (Légifrance API). Each title links to the official source, which is the only authoritative version. Generated automatically; always check the source before advising a client.")}</footer>
@@ -233,3 +235,46 @@ footer{{max-width:860px;margin:auto;padding:0 20px 30px;color:var(--quiet);font-
 }})();
 </script></body></html>
 """
+
+
+AREA_ORDER = ["Droit des étrangers / CESEDA", "Ressortissants étrangers", "Droit du travail", "Sécurité sociale"]
+
+
+def render_2027(store, now):
+    """docs/2027.html: every tracked text about changes in 2027, grouped by area."""
+    page = render_page({"weeks": []}, now)
+    head, _, rest = page.partition("<main>")
+    tail = rest[rest.index("<footer>"):]
+    head = head.replace(
+        bi("Veille juridique et administrative", "Legal & policy watch"),
+        bi("Ce qui change en 2027", "What changes in 2027"), 1).replace(
+        bi("mise à jour chaque lundi", "updated every Monday"),
+        bi("complété chaque lundi", "added to every Monday"), 1)
+    items = store.get("items", [])
+    by_area = {}
+    for it in items:
+        area = next((t for t in it.get("topics", []) if t in AREA_ORDER), (it.get("topics") or ["Autre"])[0])
+        by_area.setdefault(area, []).append(it)
+    for lst in by_area.values():
+        lst.sort(key=lambda i: i.get("date") or "", reverse=True)
+    body = ['<p class="y27"><a href="index.html">' + bi("← Retour à la veille hebdomadaire", "← Back to the weekly watch") + "</a></p>",
+            '<p class="note">' + bi(
+                "Textes publiés au Journal officiel qui mentionnent 2027 (entrée en vigueur au 1er janvier 2027, "
+                "montants « pour 2027 »…) et touchent nos domaines. La liste se complète à chaque mise à jour du lundi, "
+                "y compris pour les décrets publiés après le 31 décembre.",
+                "Texts published in the Journal officiel that mention 2027 (in force from 1 January 2027, "
+                "amounts \u201cfor 2027\u201d…) and touch our areas. The list grows with every Monday update, "
+                "including decrees published after 31 December.") + "</p>"]
+    if not items:
+        body.append('<p class="empty">' + bi("Aucun texte trouvé pour l'instant.", "No texts found yet.") + "</p>")
+    for area in AREA_ORDER + sorted(set(by_area) - set(AREA_ORDER)):
+        if area in by_area:
+            body.append(f'<details class="week" open><summary><span>{topic_bi(area)}</span>'
+                        f'<span class="count">{len(by_area[area])}</span></summary>'
+                        + "".join(card(it) for it in by_area[area]) + "</details>")
+    runs = store.get("runs") or []
+    if runs:
+        r = runs[0]
+        body.append('<div class="also"><p>' + bi("Dernière recherche complète : ", "Last full search: ")
+                    + date_bi(r["date"]) + f' · <span class="kw">{e(r["note"])}</span></p></div>')
+    return head + "<main>" + "".join(body) + "</main>" + tail

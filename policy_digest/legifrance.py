@@ -36,9 +36,16 @@ TIMEOUT = 40
 # how many full texts are opened just to check their notice.
 MIN_INTERVAL = 0.6          # seconds between two API calls (~1.6 calls/second max)
 MAX_RETRIES = 5             # per call, for 429 and 5xx
-MAX_NOTICE_CHECKS = 40      # full texts opened only to read their notice, per run
+MAX_NOTICE_CHECKS = 40      # full texts opened only to read their notice, per week of window
 PAGE_SIZE = 100
-MAX_PAGES = 10
+MAX_PAGES = 10              # per week of window (100 texts per page)
+
+
+def window_weeks(start, end):
+    """How many weeks the search window covers (1 for a normal Monday run).
+    Catch-up runs over longer windows get proportionally higher limits."""
+    days = (dt.date.fromisoformat(end) - dt.date.fromisoformat(start)).days
+    return max(1, -(-days // 8))
 
 NATURE_LABEL = {
     "LOI": "Loi", "LOI_CONSTIT": "Loi constitutionnelle", "LOI_ORGANIQUE": "Loi organique",
@@ -201,13 +208,15 @@ class LegifranceClient:
         r.raise_for_status()
         return r.json()
 
-    def search_jorf(self, start, end, natures):
-        """All JORF texts of the given natures published between start and end."""
+    def search_jorf(self, start, end, natures, phrase=None):
+        """All JORF texts of the given natures published between start and end.
+        With `phrase`, only texts containing that exact phrase (e.g. "1er janvier 2027")."""
         texts = {}
-        for page in range(1, MAX_PAGES + 1):
+        criterion = ({"typeRecherche": "EXACTE", "valeur": phrase, "operateur": "ET"} if phrase else
+                     {"typeRecherche": "TOUS_LES_MOTS_DANS_UN_CHAMP", "valeur": "*", "operateur": "ET"})
+        for page in range(1, MAX_PAGES * window_weeks(start, end) + 1):
             body = {"fond": "JORF", "recherche": {
-                "champs": [{"typeChamp": "ALL", "operateur": "ET", "criteres": [
-                    {"typeRecherche": "TOUS_LES_MOTS_DANS_UN_CHAMP", "valeur": "*", "operateur": "ET"}]}],
+                "champs": [{"typeChamp": "ALL", "operateur": "ET", "criteres": [criterion]}],
                 "filtres": [{"facette": "NATURE", "valeurs": natures},
                             {"facette": "DATE_PUBLICATION", "dates": {"start": start, "end": end}}],
                 "operateur": "ET", "sort": "DATE_PUBLI_DESC", "typePagination": "DEFAULT",
@@ -227,7 +236,8 @@ class LegifranceClient:
     def recent_jo_texts(self, start):
         """Every text in each Journal officiel published since `start`, read
         from the JO tables of contents."""
-        data = self.post("/consult/lastNJo", {"nbElement": 10})
+        days = (dt.date.today() - dt.date.fromisoformat(start)).days
+        data = self.post("/consult/lastNJo", {"nbElement": max(10, days + 2)})
         texts = {}
         for jo in data.get("containers") or []:
             jo_date = _to_date(jo.get("datePubli") or jo.get("date"))
@@ -240,9 +250,10 @@ class LegifranceClient:
         return texts
 
 
-def read_legifrance(source, since, match_topics, keywords, norm):
+def read_legifrance(source, since, match_topics, keywords, norm, phrase=None):
     """Returns (items, used_url, error) like the other readers in collect.py.
-    Items not wanted (wrong nature, no keyword match, excluded) are dropped here."""
+    Items not wanted (wrong nature, no keyword match, excluded) are dropped here.
+    `phrase` (2027 mode) keeps only texts containing that exact phrase."""
     cid = os.environ.get("LEGIFRANCE_CLIENT_ID", "").strip()
     secret = os.environ.get("LEGIFRANCE_CLIENT_SECRET", "").strip()
     if not cid or not secret:
@@ -254,16 +265,21 @@ def read_legifrance(source, since, match_topics, keywords, norm):
     if_kw = [n.upper() for n in source.get("natures_if_keyword", ["DECRET"])]
     exclude = [norm(w) for w in source.get("exclude_title_words", [])]
     ignore = [norm(p) for p in source.get("ignore_phrases", [])]
-    start, end = since.date().isoformat(), dt.date.today().isoformat()
+    start = since.date().isoformat()
+    end = dt.date.today().isoformat()
+    weeks = window_weeks(start, end)
+    budget = min(weeks, 4)   # AI summaries / notice checks: at most 4x a normal week
 
     method, texts = "search", {}
     try:
-        texts = client.search_jorf(start, end, always + if_kw)
+        texts = client.search_jorf(start, end, always + if_kw, phrase=phrase)
+        if phrase:
+            method = f'search "{phrase}"'
     except requests.HTTPError as exc:
         if exc.response is not None and exc.response.status_code in (401, 403):
             raise  # bad credentials or API not subscribed: say so, don't hide it
         texts = {}
-    if not texts:
+    if not texts and not phrase:
         method, texts = "jorfCont", client.recent_jo_texts(start)
 
     # Seville's areas (sources.json "area_keywords"). When set, EVERY text -
@@ -271,7 +287,8 @@ def read_legifrance(source, since, match_topics, keywords, norm):
     areas = source.get("area_keywords") or None
     area_kw = {k: v for k, v in (areas or {}).items() if not k.startswith("_")}
     check_text_natures = [n.upper() for n in source.get("check_full_text_natures", ["LOI", "ORDONNANCE", "DECRET"])]
-    max_summaries = int(source.get("max_summaries", 25))
+    max_summaries = int(source.get("max_summaries", 25)) * budget
+    max_notice_checks = MAX_NOTICE_CHECKS * budget
     use_ai = summarize.available()
     cache = {}
     notice_checks = 0
@@ -305,7 +322,7 @@ def read_legifrance(source, since, match_topics, keywords, norm):
             match_text = re.sub(re.escape(p), " ", norm(match_text))
         if area_kw:
             topics = match_topics(match_text, area_kw)
-            if not topics and nature_key in check_text_natures and notice_checks < MAX_NOTICE_CHECKS:
+            if not topics and nature_key in check_text_natures and notice_checks < max_notice_checks:
                 notice_checks += 1
                 # Title too vague? Check the official notice (objet, publics concernés).
                 notice, _ = full_text(t["id"])
@@ -356,7 +373,7 @@ def read_legifrance(source, since, match_topics, keywords, norm):
     # Laws first, then ordinances, then the rest; newest first within each.
     rank = {"LOI": 0, "ORDONNANCE": 1, "DECRET": 2, "ARRETE": 3}
     items.sort(key=lambda i: (rank.get(i["nature"], 9), -(int((i["date"] or "0").replace("-", "")))))
-    used = (f"API Légifrance ({env}, {method}, {len(texts)} textes lus, "
+    used = (f"API Légifrance ({env}, {method}, du {start} au {end}, {len(texts)} textes lus, "
             f"{len(candidates)} dans les domaines suivis, {len(dropped)} écartés par le résumé, "
             f"{client.calls} appels API, {client.retries} nouvelles tentatives"
             f"{'' if use_ai else ', résumés IA désactivés: ANTHROPIC_API_KEY absent'})")
