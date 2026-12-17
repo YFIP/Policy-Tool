@@ -236,12 +236,18 @@ def mentions_year(item):
     return YEAR in blob
 
 
-def update_2027(path, page, items, now, note=None):
-    """Merge items into changes_2027.json and rebuild docs/2027.html."""
+def update_2027(path, page, items, now, note=None, extract=True):
+    """Merge items into changes_2027.json, have the AI list each concrete
+    change (year_changes.py), and rebuild docs/2027.html."""
     store = load_json(path, {"items": [], "runs": []})
     known = {it["link"] for it in store["items"]}
     added = [it for it in items if it.get("link") and it["link"] not in known]
     store["items"] = added + store["items"]
+    if extract:
+        import year_changes
+        done, errors = year_changes.enrich(store)
+        if done or errors:
+            print(f"2027 page: {done} text(s) read" + (f"; problems: {errors}" if errors else ""))
     if note:
         store["runs"] = ([{"date": now.date().isoformat(), "note": note, "added": len(added)}] + store["runs"])[:20]
     with open(path, "w", encoding="utf-8") as f:
@@ -390,8 +396,9 @@ def main():
         json.dump(state, f, ensure_ascii=False, indent=1, sort_keys=True)
 
     # Anything new about 2027 also goes on the 2027 page.
+    # (Also reads any 2027 text not yet broken down into changes.)
     year_items = [it for it in all_items if mentions_year(it)]
-    if year_items or not os.path.exists(args.page_2027):
+    if True:
         n = update_2027(args.changes, args.page_2027, year_items, now)
         report.append(f"→ 2027 page: {n} new item(s)")
 

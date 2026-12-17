@@ -237,11 +237,61 @@ footer{{max-width:860px;margin:auto;padding:0 20px 30px;color:var(--quiet);font-
 """
 
 
-AREA_ORDER = ["Droit des étrangers / CESEDA", "Ressortissants étrangers", "Droit du travail", "Sécurité sociale"]
+AREA_ORDER = ["Droit des étrangers / CESEDA", "Ressortissants étrangers", "Droit du travail",
+              "Sécurité sociale", "Logement", "Fiscalité", "Autre"]
+AREA_EN = {"Droit des étrangers / CESEDA": "Immigration law / CESEDA", "Ressortissants étrangers": "Foreign nationals",
+           "Droit du travail": "Employment law", "Sécurité sociale": "Social security",
+           "Logement": "Housing", "Fiscalité": "Tax", "Autre": "Other"}
+
+Y27_CSS = """
+.y27sum{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:0 0 20px}
+.y27sum h2{margin:0 0 8px;font-size:18px}
+.y27sum ol{margin:0;padding-left:20px} .y27sum li{margin:4px 0}
+.y27sum .when{color:var(--muted);font-size:13px;white-space:nowrap}
+.area{margin:26px 0 10px;font-size:17px;color:var(--accent);border-bottom:2px solid var(--line);padding-bottom:4px}
+.chg{background:#fff;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:14px 18px;margin:0 0 12px}
+.chg h3{margin:0 0 4px;font-size:16px}
+.chg .when{color:var(--muted);font-size:13px;margin-bottom:8px}
+.chg .what{margin:0 0 8px;font-size:15px}
+.chg .lbl{font-weight:600;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.chg ul{margin:4px 0 10px;padding-left:20px}
+.chg .lf{display:inline-block;margin-top:4px;background:var(--accent);color:#fff;border-radius:6px;padding:6px 12px;text-decoration:none;font-weight:600;font-size:14px}
+.chg .src{margin-left:10px;font-size:13px;color:var(--muted)}
+.pending{color:var(--muted);font-size:14px}
+"""
+
+
+def _when_bi(c):
+    d = c.get("date")
+    if not d:
+        return bi("Date non précisée", "Date not stated")
+    try:
+        return bi("À partir du ", "From ") + date_bi(d)
+    except Exception:
+        return e(d)
+
+
+def change_block(c, item, n):
+    from year_changes import legifrance_link
+    fr, en = c.get("fr") or {}, c.get("en") or {}
+    def lang_block(d, lang, notes_lbl):
+        notes = "".join(f"<li>{e(x)}</li>" for x in (d.get("notes") or []) if x)
+        return (f'<div lang="{lang}" class="bl"><h3>{n}. {e(d.get("title"))}</h3>'
+                f'<p class="what">{e(d.get("what"))}</p>'
+                + (f'<div class="lbl">{notes_lbl}</div><ul>{notes}</ul>' if notes else "") + "</div>")
+    lf = legifrance_link(c)
+    ref = f' <span class="src">{e(c["ref"])}</span>' if c.get("ref") else ""
+    link = (f'<a class="lf" href="{e(lf)}" target="_blank" rel="noopener">'
+            + bi("Voir le texte sur Légifrance →", "Read the text on Légifrance →") + "</a>" + ref) if lf else ""
+    if "legifrance.gouv.fr" not in (item.get("link") or ""):
+        link += (f'<span class="src">· <a href="{e(item["link"])}" target="_blank" rel="noopener">'
+                 + bi("Source : ", "Source: ") + e(item.get("source")) + "</a></span>")
+    return (f'<article class="chg" id="c{n}">' + lang_block(fr, "fr", "Points clés") + lang_block(en, "en", "Key notes")
+            + f'<div class="when">{_when_bi(c)}</div>{link}</article>')
 
 
 def render_2027(store, now):
-    """docs/2027.html: every tracked text about changes in 2027, grouped by area."""
+    """docs/2027.html: every change taking effect in 2027, explained, grouped by area."""
     page = render_page({"weeks": []}, now)
     head, _, rest = page.partition("<main>")
     tail = rest[rest.index("<footer>"):]
@@ -249,29 +299,54 @@ def render_2027(store, now):
         bi("Veille juridique et administrative", "Legal & policy watch"),
         bi("Ce qui change en 2027", "What changes in 2027"), 1).replace(
         bi("mise à jour chaque lundi", "updated every Monday"),
-        bi("complété chaque lundi", "added to every Monday"), 1)
-    items = store.get("items", [])
-    by_area = {}
-    for it in items:
-        area = next((t for t in it.get("topics", []) if t in AREA_ORDER), (it.get("topics") or ["Autre"])[0])
-        by_area.setdefault(area, []).append(it)
-    for lst in by_area.values():
-        lst.sort(key=lambda i: i.get("date") or "", reverse=True)
-    body = ['<p class="y27"><a href="index.html">' + bi("← Retour à la veille hebdomadaire", "← Back to the weekly watch") + "</a></p>",
-            '<p class="note">' + bi(
-                "Textes publiés au Journal officiel qui mentionnent 2027 (entrée en vigueur au 1er janvier 2027, "
-                "montants « pour 2027 »…) et touchent nos domaines. La liste se complète à chaque mise à jour du lundi, "
-                "y compris pour les décrets publiés après le 31 décembre.",
-                "Texts published in the Journal officiel that mention 2027 (in force from 1 January 2027, "
-                "amounts \u201cfor 2027\u201d…) and touch our areas. The list grows with every Monday update, "
-                "including decrees published after 31 December.") + "</p>"]
-    if not items:
-        body.append('<p class="empty">' + bi("Aucun texte trouvé pour l'instant.", "No texts found yet.") + "</p>")
-    for area in AREA_ORDER + sorted(set(by_area) - set(AREA_ORDER)):
-        if area in by_area:
-            body.append(f'<details class="week" open><summary><span>{topic_bi(area)}</span>'
-                        f'<span class="count">{len(by_area[area])}</span></summary>'
-                        + "".join(card(it) for it in by_area[area]) + "</details>")
+        bi("complété chaque lundi", "added to every Monday"), 1).replace("</style>", Y27_CSS + "</style>", 1)
+
+    # Flatten: one entry per change, deduplicated on (Légifrance link, headline).
+    changes, seen, pending = [], set(), []
+    for it in store.get("items", []):
+        if not it.get("changes_checked"):
+            pending.append(it)
+            continue
+        for c in it.get("changes_2027") or []:
+            key = ((c.get("legifrance_url") or "") + "|" + ((c.get("fr") or {}).get("title") or "")).lower()
+            if key in seen:
+                continue
+            seen.add(key)
+            changes.append((c, it))
+    changes.sort(key=lambda ci: (AREA_ORDER.index(ci[0].get("area")) if ci[0].get("area") in AREA_ORDER else 99,
+                                 ci[0].get("date") or "9999"))
+
+    body = ['<p class="y27"><a href="index.html">' + bi("← Retour à la veille hebdomadaire", "← Back to the weekly watch") + "</a></p>"]
+    if changes:
+        summary = []
+        for n, (c, it) in enumerate(changes, 1):
+            summary.append(f'<li><a href="#c{n}">' + bi(e((c.get("fr") or {}).get("title")), e((c.get("en") or {}).get("title")))
+                           + f'</a> <span class="when">· {_when_bi(c)}</span></li>')
+        body.append('<section class="y27sum"><h2>' + bi(f"En bref : {len(changes)} changements en 2027",
+                                                          f"In short: {len(changes)} changes in 2027")
+                    + "</h2><ol>" + "".join(summary) + "</ol></section>")
+        current = None
+        for n, (c, it) in enumerate(changes, 1):
+            area = c.get("area") or "Autre"
+            if area != current:
+                current = area
+                body.append(f'<h2 class="area">{bi(e(area), e(AREA_EN.get(area, area)))}</h2>')
+            body.append(change_block(c, it, n))
+    else:
+        body.append('<p class="empty">' + bi("Aucun changement identifié pour l'instant.", "No changes identified yet.") + "</p>")
+    if pending:
+        body.append('<div class="also"><p class="pending">' + bi(
+            "Textes repérés, pas encore analysés (ils le seront à la prochaine mise à jour) :",
+            "Texts found but not analysed yet (they will be at the next update):") + "</p><ul>"
+            + "".join(f'<li><a href="{e(i["link"])}" target="_blank" rel="noopener">{e(i["title"])}</a></li>' for i in pending)
+            + "</ul></div>")
+    body.append('<p class="note">' + bi(
+        "Résumés générés automatiquement à partir des textes officiels et de Service-Public. Vérifiez toujours le texte "
+        "sur Légifrance avant de conseiller un client. La page se complète chaque lundi, y compris pour les décrets "
+        "publiés après le 31 décembre.",
+        "Summaries generated automatically from the official texts and Service-Public. Always check the text on "
+        "Légifrance before advising a client. The page is added to every Monday, including decrees published after "
+        "31 December.") + "</p>")
     runs = store.get("runs") or []
     if runs:
         r = runs[0]
